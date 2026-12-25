@@ -1,0 +1,20 @@
+{
+  "name": "folio",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w api\" \"npm run dev -w web\"",
+    "build": "npm run build --workspaces",
+    "test": "npm test -w api",
+    "db:migrate": "npm run migrate -w api"
+  },
+  "devDependencies": {
+    "concurrently": "^9",
+    "prettier": "^3",
+    "typescript": "^5.9",
+    "@types/node": "^22",
+    "@playwright/test": "^1.55"
+  }
+}
