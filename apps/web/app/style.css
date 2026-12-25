@@ -1,3 +1,56 @@
+:root {
+  --footer-height: 58px;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.credits {
+  margin-top: auto;
+  min-height: var(--footer-height);
+  background: #f6f6f2;
+  border-top: 1px solid #e7e7e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #595e59;
+  font-size: 13px;
+}
+.credits span {
+  margin-right: 4px;
+}
+.credits a {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: white;
+  border: 1px solid #dddeda;
+  border-radius: 9px;
+}
+.credits svg {
+  width: 17px;
+  height: 17px;
+}
+.credits a:hover,
+.credits a:focus-visible {
+  color: #a5381d;
+  border-color: #cc4929;
+}
+.brand {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  aside .brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  aside .brand::before {
+    width: 23px;
+  }
+}
 .save-status {
   display: flex;
   align-items: center;
@@ -126,7 +179,7 @@ small,
 .workspace {
   display: grid;
   grid-template-columns: 245px 1fr;
-  min-height: 100vh;
+  min-height: calc(100dvh - var(--footer-height));
 }
 aside {
   display: flex;
@@ -141,11 +194,12 @@ aside {
   font-size: 26px;
   margin: 0 10px 36px;
 }
-.brand svg {
+.brand::before {
+  content: "";
+  flex: none;
   width: 30px;
-  height: 30px;
-  color: #d65430;
-  stroke-width: 2.5;
+  height: 32px;
+  background: url("/icon.svg") center/contain no-repeat;
 }
 .primary,
 .import {
@@ -331,7 +385,7 @@ h2 {
 }
 .editor {
   background: #f5f5f2;
-  min-height: 100vh;
+  min-height: calc(100dvh - var(--footer-height));
   padding-bottom: 5vh;
 }
 .editor header,

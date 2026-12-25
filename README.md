@@ -1,6 +1,6 @@
-# AJAIA-Assignment · Folio
+# AJAIA-Assignment · Ajaia Docs
 
-Folio is a collaborative document editor built with Next.js, Tiptap, Express and PostgreSQL. It supports asynchronous editing. Reopen a document to see another user's saved changes.
+Ajaia Docs is a collaborative document editor built with Next.js, Tiptap, Express and PostgreSQL. It supports asynchronous editing. Reopen a document to see another user's saved changes.
 
 ## Run locally
 
@@ -27,7 +27,7 @@ Open [localhost:3000](http://localhost:3000). Next.js proxies `/api` to Express 
 
 ## Signing in
 
-Choose **New to Folio? Create account** and enter a name, email and 12–128 character password. Registration signs you in. Use **Sign out** in the dashboard to end the session. To share with another registered user, enter their account email in Share, add them as a viewer, then adjust their role.
+Choose **New to Ajaia Docs? Create account** and enter a name, email and 12–128 character password. Registration signs you in. Use **Sign out** in the dashboard to end the session. To share with another registered user, enter their account email in Share, add them as a viewer, then adjust their role.
 
 Alternatively, select any demo account on the sign-in screen. Anyone can use these accounts and read documents shared with them. Use sample content only. Email verification and password recovery are outside the demo scope.
 

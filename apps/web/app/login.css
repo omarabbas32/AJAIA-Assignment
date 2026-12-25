@@ -1,5 +1,5 @@
 .login {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--footer-height));
   display: grid;
   place-items: center;
   background: #f6f6f2;

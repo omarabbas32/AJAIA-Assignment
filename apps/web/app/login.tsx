@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Layers } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { api, message, type User } from "./api";
 import { Spinner } from "./progress";
 import "./login.css";
@@ -33,10 +33,7 @@ export default function Login({ demos }: { demos: User[] }) {
             );
           }}
         >
-          <div className="brand">
-            <Layers />
-            Folio
-          </div>
+          <div className="brand">Ajaia Docs</div>
           <h1>{register ? "Create your account" : "Welcome back"}</h1>
           <p>
             {register
@@ -93,7 +90,7 @@ export default function Login({ demos }: { demos: User[] }) {
           >
             {register
               ? "Already have an account? Sign in"
-              : "New to Folio? Create account"}
+              : "New to Ajaia Docs? Create account"}
           </button>
         </form>
         <section>
