@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { Spinner } from "./progress";
 import {
   ArrowLeft,
   Bold,
@@ -158,7 +159,10 @@ export default function Editor({ initial, session }: Props) {
           }}
           onBlur={() => setTitle(title.trim() || "Untitled")}
         />
-        <small aria-live="polite">{editable ? status : "View only"}</small>
+        <small className="save-status" aria-live="polite">
+          {status === "Saving…" && <Spinner label="Saving document" />}
+          {editable ? status : "View only"}
+        </small>
         {initial.role === "owner" && (
           <button className="primary" onClick={() => setSharing(true)}>
             <Users />
@@ -212,11 +216,13 @@ function Sharing({
   const [grants, setGrants] = useState(initial.grants);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [updating, setUpdating] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
   async function update(recipient: string, role: string) {
+    setUpdating(recipient);
     setError("");
     try {
       await api("docs/" + initial.id + "/access", "PUT", { recipient, role });
@@ -228,6 +234,8 @@ function Sharing({
       onChange(next);
     } catch (e) {
       setError(message(e));
+    } finally {
+      setUpdating("");
     }
   }
   return (
@@ -241,11 +249,13 @@ function Sharing({
       {session.users.map((u) => (
         <label key={u.id}>
           {u.name}
+          {updating === u.id && <Spinner label="Updating access" />}
           {u.id === initial.owner ? (
             <small>Owner</small>
           ) : (
             <select
               aria-label={u.name}
+              disabled={Boolean(updating)}
               value={grants.find((g) => g.recipient === u.id)?.role || "none"}
               onChange={(e) => update(u.id, e.target.value)}
             >
