@@ -5,34 +5,14 @@ import { z } from "zod";
 import { db, secret } from "./db.ts";
 import { upload, parseFile, validate, InvalidDocument } from "./import.ts";
 
+import { auth } from "./auth.ts";
 export const app = express();
 app.use(cookies(secret), express.json({ limit: "16mb" }));
-app.use((req, res, next) => {
-  res.set("Cache-Control", "no-store");
-  res.locals.user = req.signedCookies.account || "alex";
-  next();
-});
-app.get("/session", async (req, res) => {
-  const users = (await db.query("SELECT * FROM users ORDER BY name")).rows;
-  res.json({ users, user: res.locals.user });
-});
-app.post("/session", async (req, res) => {
-  const { user } = z.object({ user: z.string() }).parse(req.body);
-  if (!(await db.query("SELECT id FROM users WHERE id=$1", [user])).rowCount)
-    return res.sendStatus(404);
-  res
-    .cookie("account", user, {
-      signed: true,
-      httpOnly: true,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-    })
-    .json({ user });
-});
+app.use(auth);
 
-const access = `FROM documents d LEFT JOIN permissions p ON p.document=d.id AND p.recipient=$1
+const access = `FROM documents d JOIN users author ON author.id=d.owner LEFT JOIN permissions p ON p.document=d.id AND p.recipient=$1
  WHERE (d.owner=$1 OR p.role IS NOT NULL)`;
-const fields = `d.id,d.title,d.updated,d.owner,coalesce(p.role,'owner') AS role`;
+const fields = `d.id,d.title,d.updated,d.owner,author.name AS "ownerName",coalesce(p.role,'owner') AS role`;
 app.get("/docs", async (req, res) => {
   res.json(
     (
@@ -72,7 +52,7 @@ app.get("/docs/:id", async (req, res) => {
     doc.role === "owner"
       ? (
           await db.query(
-            "SELECT recipient,role FROM permissions WHERE document=$1",
+            "SELECT recipient,role,name FROM permissions JOIN users ON users.id=recipient WHERE document=$1",
             [doc.id],
           )
         ).rows
@@ -96,21 +76,28 @@ app.put("/docs/:id", async (req, res) => {
     [title, validate(content), req.params.id, version, res.locals.user],
   );
   if (!result.rowCount)
-    return res
-      .status(409)
-      .json({
-        error: "Document or access changed. Copy your draft before reloading.",
-      });
+    return res.status(409).json({
+      error: "Document or access changed. Copy your draft before reloading.",
+    });
   res.json(result.rows[0]);
 });
 app.put("/docs/:id/access", async (req, res) => {
   if (res.locals.doc.role !== "owner") return res.sendStatus(403);
-  const { recipient, role } = z
+  const { recipient: target, role } = z
     .object({
       recipient: z.string(),
       role: z.enum(["editor", "viewer", "none"]),
     })
     .parse(req.body);
+  const recipient = target.includes("@")
+    ? (
+        await db.query("SELECT id FROM users WHERE email=$1", [
+          target.trim().toLowerCase(),
+        ])
+      ).rows[0]?.id
+    : target;
+  if (!recipient)
+    return res.status(404).json({ error: "No account found with this email." });
   if (
     recipient === res.locals.user ||
     !(await db.query("SELECT id FROM users WHERE id=$1", [recipient])).rowCount
@@ -128,7 +115,10 @@ app.put("/docs/:id/access", async (req, res) => {
  ON CONFLICT(document,recipient) DO UPDATE SET role=excluded.role`,
       [...params, role],
     );
-  res.json({ recipient, role });
+  const { rows } = await db.query("SELECT name FROM users WHERE id=$1", [
+    recipient,
+  ]);
+  res.json({ recipient, role, name: rows[0].name });
 });
 const errors: ErrorRequestHandler = (err, req, res, next) => {
   if (err instanceof multer.MulterError)

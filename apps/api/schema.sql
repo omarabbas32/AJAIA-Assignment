@@ -6,6 +6,15 @@ CREATE TABLE IF NOT EXISTS users (
 INSERT INTO users VALUES ('alex','Alex Morgan'), ('sarah','Sarah Chen'), ('james','James Wilson')
 ON CONFLICT DO NOTHING;
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email text UNIQUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash text;
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash text PRIMARY KEY,
+  account text NOT NULL REFERENCES users ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL DEFAULT now() + interval '7 days'
+);
+CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+
 CREATE TABLE IF NOT EXISTS documents (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner text NOT NULL REFERENCES users,
