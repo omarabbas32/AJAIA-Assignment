@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 test("create, format, reopen and share read-only", async ({ page }) => {
   await page.goto(process.env.TEST_URL || "http://localhost:3000");
+  await page.getByRole("button", { name: /Alex Morgan/ }).click();
   await page.getByText("Blank document").click();
   const title = "Project brief " + Date.now();
   await page.getByLabel("Document title").fill(title);
@@ -36,15 +37,38 @@ test("create, format, reopen and share read-only", async ({ page }) => {
 
 test("import Markdown through the file picker", async ({ page }) => {
   await page.goto(process.env.TEST_URL || "http://localhost:3000");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "Launch notes.md",
-      mimeType: "text/markdown",
-      buffer: Buffer.from(
-        "# Launch notes\n\n- **Review** onboarding\n- Confirm release date",
-      ),
-    });
+  await page.getByRole("button", { name: /Alex Morgan/ }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "Launch notes.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from(
+      "# Launch notes\n\n- **Review** onboarding\n- Confirm release date",
+    ),
+  });
   await expect(page.getByLabel("Document title")).toHaveValue("Launch notes");
   await expect(page.locator(".tiptap li strong")).toHaveText("Review");
+});
+
+test("register, sign out and sign back in without exposing personal accounts", async ({
+  page,
+}) => {
+  const email = "review-" + Date.now() + "@example.com";
+  const password = crypto.randomUUID();
+  await page.goto(process.env.TEST_URL || "http://localhost:3000");
+  await page.getByText("New to Folio? Create account").click();
+  await page.getByLabel("Full name").fill("Personal reviewer");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await expect(page.locator(".profile")).toContainText("Personal reviewer");
+  await page.reload();
+  await page.getByText("Sign out").click();
+  await expect(page.getByText("Welcome back")).toBeVisible();
+  await expect(page.getByText("Personal reviewer")).toHaveCount(0);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.locator(".profile")).toContainText("Personal reviewer");
 });

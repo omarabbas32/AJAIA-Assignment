@@ -1,10 +1,49 @@
-import { test, after } from "node:test";
+import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import { app } from "./app.ts";
 import { db } from "./db.ts";
 
-const owner = request(app);
+const owner = request.agent(app);
+before(async () => {
+  await owner.post("/session").send({ user: "alex" }).expect(200);
+});
+test("private accounts require credentials and logout revokes the cookie", async () => {
+  const client = request.agent(app);
+  const email = "auth-" + Date.now() + "@example.com";
+  const input = {
+    name: "Private",
+    email,
+    password: "a sample password for testing",
+  };
+  await client.get("/docs").expect(401);
+  const {
+    body: { user },
+  } = await client.post("/register").send(input).expect(200);
+  try {
+    await client.post("/register").send(input).expect(409);
+    await request(app).post("/session").send({ user }).expect(400);
+    assert.equal(
+      JSON.stringify((await request(app).get("/session")).body).includes(user),
+      false,
+    );
+    await client.delete("/session").expect(200);
+    await client
+      .post("/login")
+      .send({ ...input, password: "incorrect password" })
+      .expect(401);
+    const login = await client
+      .post("/login")
+      .send({ ...input, email: email.toUpperCase() })
+      .expect(200);
+    const cookie = login.headers["set-cookie"][0].split(";")[0];
+    await client.get("/docs").expect(200);
+    await client.delete("/session").expect(200);
+    await request(app).get("/docs").set("Cookie", cookie).expect(401);
+  } finally {
+    await db.query("DELETE FROM users WHERE id=$1", [user]);
+  }
+});
 const created: string[] = [];
 after(async () => {
   await db.query("DELETE FROM documents WHERE id=ANY($1::uuid[])", [created]);

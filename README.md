@@ -25,9 +25,17 @@ Open [localhost:3000](http://localhost:3000). Next.js proxies `/api` to Express 
 - `npm run build` checks API types and creates the production web build.
 - With the app running, use `npx playwright install chromium` then `npx playwright test`. To use installed Edge instead, set `$env:BROWSER_CHANNEL='msedge'` before testing. Browser tests create sample documents.
 
+## Signing in
+
+Choose **New to Folio? Create account** and enter a name, email and 12–128 character password. Registration signs you in. Use **Sign out** in the dashboard to end the session. To share with another registered user, enter their account email in Share, add them as a viewer, then adjust their role.
+
+Alternatively, select any demo account on the sign-in screen. Anyone can use these accounts and read documents shared with them. Use sample content only. Email verification and password recovery are outside the demo scope.
+
+When upgrading an existing deployment, stop the previous API before migrating and starting the new API. The previous session handler listed every user column and must never serve registered accounts. Run `npm run db:migrate` before starting the new API and redeploy the web app with it. Existing documents and grants are preserved.
+
 ## Reviewer walkthrough
 
-1. Choose Alex in the demo account switcher. Create a blank document and rename it.
+1. Select Alex Morgan on the sign-in screen. Create a blank document and rename it.
 2. Add a heading, bold, italic, underlined text, and a list. Wait for **Saved**, refresh, and reopen the document to check the formatting.
 3. Import a Markdown file. Check that it opens as a separate editable document and the first document is unchanged.
 4. Share the imported document with Sarah as a viewer. Switch to Sarah and open **Shared with me**. Check that the document is read-only.
