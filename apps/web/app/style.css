@@ -249,14 +249,14 @@ h2 {
 .row svg {
   color: #ce5835;
 }
-strong {
+.row strong {
   font-weight: 500;
   color: #232421;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
 }
-em {
+.row em {
   background: #e8efe9;
   border-radius: 7px;
   font-size: 12px;
