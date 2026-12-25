@@ -217,6 +217,13 @@ function Sharing({
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [updating, setUpdating] = useState("");
+  const [email, setEmail] = useState("");
+  const people = [
+    ...session.users,
+    ...grants
+      .filter((g) => !session.users.some((u) => u.id === g.recipient))
+      .map((g) => ({ id: g.recipient, name: g.name })),
+  ];
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -225,11 +232,16 @@ function Sharing({
     setUpdating(recipient);
     setError("");
     try {
-      await api("docs/" + initial.id + "/access", "PUT", { recipient, role });
-      const next = [
-        ...grants.filter((g) => g.recipient !== recipient),
+      const grant = await api<DocumentData["grants"][number]>(
+        "docs/" + initial.id + "/access",
+        "PUT",
         { recipient, role },
+      );
+      const next = [
+        ...grants.filter((g) => g.recipient !== grant.recipient),
+        ...(role === "none" ? [] : [grant]),
       ];
+      setEmail("");
       setGrants(next);
       onChange(next);
     } catch (e) {
@@ -246,7 +258,30 @@ function Sharing({
           <X />
         </button>
       </header>
-      {session.users.map((u) => (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          update(email, "viewer");
+        }}
+      >
+        <label>
+          Account email
+          <input
+            type="email"
+            placeholder="teammate@example.com"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <button className="import" disabled={!!updating}>
+          Add viewer
+        </button>
+      </form>
+      <small>
+        Demo accounts are public. Only share sample content with them.
+      </small>
+      {people.map((u) => (
         <label key={u.id}>
           {u.name}
           {updating === u.id && <Spinner label="Updating access" />}

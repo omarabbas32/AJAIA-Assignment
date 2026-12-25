@@ -1,0 +1,117 @@
+.login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #f6f6f2;
+  padding: 24px;
+}
+.login-panel {
+  width: min(900px, 100%);
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  background: white;
+  border: 1px solid #deded6;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 15px 50px #28312b0b;
+}
+.login form,
+.login section {
+  padding: clamp(24px, 4vw, 52px);
+}
+.login .brand {
+  margin-left: 0;
+}
+.login h1 {
+  font-size: 29px;
+}
+.login h2 {
+  margin: 0;
+  font-size: 23px;
+}
+.login p,
+.login small {
+  line-height: 1.5;
+  color: #535d58;
+  margin: 8px 0 24px;
+}
+.login label {
+  display: block;
+  font-weight: 500;
+  margin-top: 16px;
+}
+.login input {
+  display: block;
+  padding: 12px;
+  border: 1px solid #cdcfca;
+  border-radius: 9px;
+  width: 100%;
+  margin-top: 6px;
+  font-weight: 400;
+}
+.login button {
+  width: 100%;
+  padding: 13px;
+}
+.login .primary {
+  margin-top: 24px;
+}
+.login .toggle {
+  justify-content: center;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.login section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #e3ede6;
+}
+.login section button {
+  background: white;
+  margin-bottom: 10px;
+  border: 1px solid transparent;
+}
+.login section button:hover {
+  border-color: #738e7b;
+}
+.login section svg {
+  margin-left: auto;
+}
+.login section b {
+  background: #dce9e2;
+  color: #34594c;
+  padding: 10px;
+  border-radius: 50%;
+  font-size: 13px;
+}
+.login section button:nth-of-type(2) b {
+  background: #f8e6dc;
+  color: #953921;
+}
+.login section button:nth-of-type(3) b {
+  background: #eae5f9;
+  color: #514782;
+}
+.login small {
+  margin-bottom: 0;
+}
+.profile span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.signout {
+  font-size: 14px;
+  margin-top: 8px;
+}
+@media (max-width: 720px) {
+  .login {
+    padding: 12px;
+  }
+  .login-panel {
+    grid-template-columns: 1fr;
+  }
+  .login .brand {
+    margin-bottom: 18px;
+  }
+}

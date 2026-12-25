@@ -1,17 +1,18 @@
 import type { JSONContent } from "@tiptap/react";
-export type User = { id: string; name: string };
+export type User = { id: string; name: string; demo: boolean };
 export type Session = { user: string; users: User[] };
 export type Summary = {
   id: string;
   title: string;
   owner: string;
+  ownerName: string;
   role: "viewer" | "editor" | "owner";
   updated: string;
 };
 export type DocumentData = Summary & {
   version: number;
   content: JSONContent;
-  grants: { recipient: string; role: string }[];
+  grants: { recipient: string; role: string; name: string }[];
 };
 export async function api<T>(
   path: string,

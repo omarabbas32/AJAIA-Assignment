@@ -22,6 +22,7 @@ import {
   type DocumentData,
 } from "./api";
 import Editor from "./editor";
+import Login from "./login";
 
 const views = ["All documents", "My documents", "Shared with me"];
 const icons = [Files, FileText, Users];
@@ -50,6 +51,7 @@ function Workspace() {
   useEffect(() => {
     async function load() {
       const account = await api<Session>("session");
+      if (!account.user) return setSession(account);
       if (id) setDoc(await api<DocumentData>("docs/" + encodeURIComponent(id)));
       else setDocs(await api<Summary[]>("docs"));
       setSession(account);
@@ -89,6 +91,7 @@ function Workspace() {
         <a href="/">Back to workspace</a>
       </main>
     );
+  if (!session.user) return <Login demos={session.users} />;
   if (doc) return <Editor initial={doc} session={session} />;
   const user = session.users.find((u) => u.id === session.user)!;
   const filtered = docs.filter(
@@ -96,8 +99,6 @@ function Workspace() {
       (!view || (view === 1) === (d.role === "owner")) &&
       d.title.toLowerCase().includes(query.toLowerCase()),
   );
-  const name = (id: string) =>
-    session.users.find((u) => u.id === id)?.name || id;
   return (
     <div className="workspace">
       <aside>
@@ -159,36 +160,58 @@ function Workspace() {
           <b>
             {user.name
               .split(" ")
+              .filter(Boolean)
+              .slice(0, 2)
               .map((s) => s[0])
               .join("")}
           </b>
           <span>
             {user.name}
-            <small>Demo account</small>
+            <small>{user.demo ? "Demo account" : "Personal account"}</small>
           </span>
-          <ChevronsUpDown />
-          <select
-            aria-label="Switch account"
-            disabled={busy}
-            value={user.id}
-            onChange={async (e) => {
-              try {
-                setPending("switch");
-                await api("session", "POST", { user: e.target.value });
-                location.reload();
-              } catch (e) {
-                setPending("");
-                setError(message(e));
-              }
-            }}
-          >
-            {session.users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+          {user.demo && (
+            <>
+              <ChevronsUpDown />
+              <select
+                aria-label="Switch account"
+                disabled={busy}
+                value={user.id}
+                onChange={async (e) => {
+                  try {
+                    setPending("switch");
+                    await api("session", "POST", { user: e.target.value });
+                    location.reload();
+                  } catch (e) {
+                    setPending("");
+                    setError(message(e));
+                  }
+                }}
+              >
+                {session.users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
         </label>
+        <button
+          className="signout"
+          disabled={busy}
+          onClick={async () => {
+            setPending("switch");
+            try {
+              await api("session", "DELETE");
+              location.replace("/");
+            } catch (e) {
+              setPending("");
+              setError(message(e));
+            }
+          }}
+        >
+          Sign out
+        </button>
       </aside>
       <main className="dashboard">
         <header>
@@ -243,7 +266,7 @@ function Workspace() {
               <strong>{d.title}</strong>
               {d.role !== "owner" && <em>{d.role}</em>}
             </span>
-            <span>{d.owner === user.id ? "You" : name(d.owner)}</span>
+            <span>{d.owner === user.id ? "You" : d.ownerName}</span>
             <span>
               {new Date(d.updated).toLocaleDateString("en-US", {
                 month: "short",
