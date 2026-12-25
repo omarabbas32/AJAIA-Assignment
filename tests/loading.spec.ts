@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import * as Y from "yjs";
 
 test("shows loading feedback and recovers from failed actions", async ({
   page,
@@ -15,6 +16,16 @@ test("shows loading feedback and recovers from failed actions", async ({
     version: 1,
     content: { type: "doc", content: [{ type: "paragraph" }] },
   };
+  await page.routeWebSocket(/\/api\/live\?/, (socket) => {
+    const shared = new Y.Doc();
+    shared.getMap("meta").set("title", doc.title);
+    socket.send(Buffer.from(Y.encodeStateAsUpdate(shared)));
+    socket.onMessage(async (data) => {
+      if (typeof data === "string") return;
+      await page.locator(".save-status .spinner").waitFor();
+      socket.send(JSON.stringify({ saved: true }));
+    });
+  });
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -23,13 +34,11 @@ test("shows loading feedback and recovers from failed actions", async ({
       await page.locator(".skeleton").waitFor();
       return route.fulfill({ json: { user: user.id, users: [user] } });
     }
+    if (path.endsWith("/live"))
+      return route.fulfill({ json: { user: user.id, ticket: "mock" } });
     if (request.method() === "POST") {
       await page.locator("button .spinner").waitFor();
       return route.fulfill({ status: 400, json: { error: "Try again" } });
-    }
-    if (request.method() === "PUT") {
-      await page.locator(".save-status .spinner").waitFor();
-      return route.fulfill({ json: { version: 2 } });
     }
     return route.fulfill({ json: path === "/api/docs" ? [doc] : doc });
   });

@@ -6,6 +6,8 @@ import { db, secret } from "./db.ts";
 import { upload, parseFile, validate, InvalidDocument } from "./import.ts";
 
 import { auth } from "./auth.ts";
+import { exportPdf } from "./pdf.ts";
+import { issueTicket, refreshAccess } from "./live.ts";
 export const app = express();
 app.use(cookies(secret), express.json({ limit: "16mb" }));
 app.use(auth);
@@ -46,6 +48,8 @@ app.use("/docs/:id", async (req, res, next) => {
   res.locals.doc = rows[0];
   next();
 });
+app.get("/docs/:id/pdf", exportPdf);
+app.post("/docs/:id/live", issueTicket);
 app.get("/docs/:id", async (req, res) => {
   const doc = res.locals.doc;
   const grants =
@@ -70,7 +74,7 @@ app.put("/docs/:id", async (req, res) => {
     .parse(req.body);
   const result = await db.query(
     `UPDATE documents SET title=$1,content=$2,updated=now(),version=version+1
- WHERE id=$3 AND version=$4 AND (owner=$5 OR EXISTS(
+ WHERE id=$3 AND version=$4 AND live_state IS NULL AND (owner=$5 OR EXISTS(
  SELECT 1 FROM permissions WHERE document=$3 AND recipient=$5 AND role='editor'))
  RETURNING version`,
     [title, validate(content), req.params.id, version, res.locals.user],
@@ -118,6 +122,7 @@ app.put("/docs/:id/access", async (req, res) => {
   const { rows } = await db.query("SELECT name FROM users WHERE id=$1", [
     recipient,
   ]);
+  await refreshAccess(req.params.id);
   res.json({ recipient, role, name: rows[0].name });
 });
 const errors: ErrorRequestHandler = (err, req, res, next) => {

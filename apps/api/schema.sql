@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS documents (
   updated timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS live_state bytea;
+
 CREATE TABLE IF NOT EXISTS permissions (
   document uuid REFERENCES documents ON DELETE CASCADE,
   recipient text REFERENCES users,
