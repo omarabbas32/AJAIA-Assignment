@@ -3,7 +3,6 @@ import { Suspense, useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { LoadingScreen, Spinner } from "./progress";
 import {
-  Layers,
   Files,
   FileText,
   Users,
@@ -102,10 +101,7 @@ function Workspace() {
   return (
     <div className="workspace">
       <aside>
-        <div className="brand">
-          <Layers />
-          Folio
-        </div>
+        <div className="brand">Ajaia Docs</div>
         <button
           className="primary"
           disabled={busy}

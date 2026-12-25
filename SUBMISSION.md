@@ -1,4 +1,4 @@
-# Ajaia assignment · Folio
+# Ajaia assignment · Ajaia Docs
 
 [Source repository](https://github.com/omarabbas32/AJAIA-Assignment) · [Local setup and walkthrough](README.md)
 

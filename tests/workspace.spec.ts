@@ -1,6 +1,16 @@
 import { test, expect } from "@playwright/test";
 test("create, format, reopen and share read-only", async ({ page }) => {
   await page.goto(process.env.TEST_URL || "http://localhost:3000");
+  await expect(page).toHaveTitle(/Ajaia Docs/);
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+    "href",
+    "https://github.com/omarabbas32",
+  );
+  await expect(footer.getByRole("link", { name: /LinkedIn/ })).toHaveAttribute(
+    "href",
+    "https://www.linkedin.com/in/omar-abbas-499ab244b",
+  );
   await page.getByRole("button", { name: /Alex Morgan/ }).click();
   await page.getByText("Blank document").click();
   const title = "Project brief " + Date.now();
@@ -55,7 +65,7 @@ test("register, sign out and sign back in without exposing personal accounts", a
   const email = "review-" + Date.now() + "@example.com";
   const password = crypto.randomUUID();
   await page.goto(process.env.TEST_URL || "http://localhost:3000");
-  await page.getByText("New to Folio? Create account").click();
+  await page.getByText("New to Ajaia Docs? Create account").click();
   await page.getByLabel("Full name").fill("Personal reviewer");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
