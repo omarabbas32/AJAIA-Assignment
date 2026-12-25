@@ -1,24 +1,23 @@
-# Ajaia assignment submission
+# Ajaia assignment · Folio
 
-**Status — planning draft.** The repository contains four Markdown files. There is no runnable build yet.
+[Source repository](https://github.com/omarabbas32/AJAIA-Assignment) · [Local setup and walkthrough](README.md)
 
 ## Included
 
-| File | Contents |
-| --- | --- |
-| [README.md](README.md) | Proposed walkthrough, import limits, and draft setup instructions |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Application boundaries, permissions, persistence, and tradeoffs |
-| [AI_WORKFLOW.md](AI_WORKFLOW.md) | AI contributions, revised suggestions, and verification plan |
-| SUBMISSION.md | Inventory and outstanding deliverables |
+- `apps/web` contains the Next.js dashboard, Tiptap editor, account switcher, and sharing controls.
+- `apps/api` contains Express routes, file conversion, PostgreSQL schema and seed data, environment template, and three integration tests.
+- `tests` and `playwright.config.ts` contain two browser tests and their configuration.
+- npm workspace files, lockfile, Git configuration files, and `compose.yaml` support local setup.
+- [README](README.md), [architecture](ARCHITECTURE.md), [AI workflow](AI_WORKFLOW.md), and this inventory document the build.
 
-## Pending before handoff
+## Review status
 
-- Application source, migrations, demo users, automated tests, and verified setup instructions.
-- Live product URL and tested account-switching instructions.
-- A 3–5 minute walkthrough covering the main flow, scope cuts, engineering decisions, and AI use. Include its URL in `WALKTHROUGH.txt`.
-- Screenshots or a short demo GIF if setup requires extra steps.
-- One Google Drive folder containing the submission, with reviewer access checked.
+Local testing passed with PostgreSQL 18 and Edge. Alex Morgan is the default owner for new documents. Use the dashboard switcher to try Sarah Chen or James Wilson. No passwords are required. Demo identities are public to everyone using the app.
 
-## Current limitations and next steps
+Documents support asynchronous edits, with a conflict warning on stale saves. The editor does not merge live changes or recover drafts after closing a tab. Imports support UTF-8 TXT and Markdown up to 5 MB and 50,000 lines.
 
-All product features are pending. Before handoff, replace this section with verified working flows and any remaining gaps. If the core workflow is complete, the next 2–4 hours would go toward recovering unsaved drafts after a browser restart and testing recovery across account switches.
+## Remaining work
+
+Public deployment, the 3–5 minute recording, its link in WALKTHROUGH.txt, and the shared Google Drive folder are pending. The Docker setup needs a clean-machine check.
+
+With another 2–4 hours after delivery, prioritize draft recovery scoped to the active account and document, then test interrupted saves and revocation across tabs.

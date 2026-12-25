@@ -1,6 +1,6 @@
 # Architecture and scope
 
-**Proposed design · 4–6 hour timebox**
+**Local implementation · 4–6 hour timebox**
 
 The first milestone is a complete round trip. Alex creates and saves a formatted document, Sarah opens it with the granted permissions, and Alex sees Sarah's saved edits after reopening. This exercises the editor, persistence, and access rules together.
 
@@ -8,14 +8,14 @@ The first milestone is a complete round trip. Alex creates and saves a formatted
 
 - **Next.js** renders the dashboard, document editor, and sharing dialog. Tiptap manages rich text. The browser sends structured document JSON to the API.
 - **Express** resolves the active demo account from a server-managed session, validates requests, enforces access, and processes imports. A same-origin proxy for `/api` keeps browser session handling simple.
-- **Prisma and PostgreSQL** store documents and permissions. A separate API adds a deployment step, but keeps authorization and conversion logic in one service that can be tested independently.
+- **Parameterized SQL via node-postgres and PostgreSQL** store documents and permissions. A separate API adds a deployment step, but keeps authorization and conversion logic in one service that can be tested independently.
 
 ## Data and access
 
 | Record | Important fields and constraints |
 | --- | --- |
-| User | ID, name, unique email |
-| Document | ID, owner ID, title, JSONB content, integer version, creation and update times |
+| User | ID, name |
+| Document | ID, owner ID, title, JSONB content, integer version, last update time |
 | DocumentPermission | Document ID, user ID, role. One row per document and recipient |
 
 Ownership comes from the document. A permission row grants viewer or editor access. A document link identifies a document and conveys no permission by itself.
@@ -44,6 +44,6 @@ In-memory processing avoids persistent disk and object storage. The limit is per
 
 ## Delivery priorities
 
-Build persistence and access checks first, then the editor, import, and sharing UI. Reserve time for deployment and a two-account walkthrough. The first integration test should grant edit access, revoke it, attempt a direct API save as the former editor, and verify that stored content is unchanged.
+The integration tests cover ownership, viewer restrictions, revocation, stale writes, Markdown conversion, and upload limits. Playwright exercises the app through the same proxy the browser uses.
 
-Defer live co-editing, registration, DOCX conversion, and attachment storage. If time gets tight, keep one shared editor role and ship the core workflow before adding viewer controls.
+Live co-editing, registration, DOCX conversion, and attachment storage are deferred. The demo account switcher is suitable only for sample data. Import conversion runs in the API process and has a 50,000-line cap. Before a public rollout, isolate expensive parsing, bound concurrent uploads, and add real identity verification.

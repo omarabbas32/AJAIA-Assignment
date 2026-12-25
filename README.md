@@ -1,10 +1,31 @@
-# AJAIA-Assignment
+# AJAIA-Assignment · Folio
 
-**Planning draft.** This repository currently contains the project notes. The application, tests, and deployment are pending.
+Folio is a collaborative document editor built with Next.js, Tiptap, Express and PostgreSQL. It supports asynchronous editing. Reopen a document to see another user's saved changes.
 
-The goal is to let a teammate create or import a document, edit it in the browser, and share it with another teammate who can reopen it later.
+## Run locally
 
-## Planned reviewer walkthrough
+Use Node.js 22.17+ and npm 10 with Docker Compose or a running PostgreSQL database. Run these commands from the repository root in PowerShell.
+
+```powershell
+npm ci
+Copy-Item apps/api/.env.example apps/api/.env
+node -e "const fs=require('fs'),p='apps/api/.env';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace('replace-me',require('crypto').randomBytes(32).toString('hex')))"
+docker compose up -d --wait db
+npm run db:migrate
+npm run dev
+```
+
+For an existing database, skip Docker and set `DATABASE_URL` in `apps/api/.env` before migration. The migration creates tables and seeds three accounts. Keep the secret and connection string private.
+
+Open [localhost:3000](http://localhost:3000). Next.js proxies `/api` to Express on port 4000. Set `API_ORIGIN` before building if hosting Express separately. Production sessions require HTTPS.
+
+## Verification
+
+- `npm test` runs integration tests against the configured database. Use a development database.
+- `npm run build` checks API types and creates the production web build.
+- With the app running, use `npx playwright install chromium` then `npx playwright test`. To use installed Edge instead, set `$env:BROWSER_CHANNEL='msedge'` before testing. Browser tests create sample documents.
+
+## Reviewer walkthrough
 
 1. Choose Alex in the demo account switcher. Create a blank document and rename it.
 2. Add a heading, bold, italic, underlined text, and a list. Wait for **Saved**, refresh, and reopen the document to check the formatting.
@@ -13,34 +34,16 @@ The goal is to let a teammate create or import a document, edit it in the browse
 5. Switch back to Alex and grant Sarah editor access. Edit as Sarah, wait for **Saved**, then reopen as Alex to verify the change.
 6. Revoke Sarah's access and try opening the same link as Sarah.
 
-The proposed demo accounts are Alex Morgan, Sarah Chen, and James Wilson. Anyone using the switcher can act as any demo user. Use sample data only.
+The demo accounts are Alex Morgan, Sarah Chen, and James Wilson. Anyone using the switcher can act as any demo user. Use sample data only.
 
 ## File import
 
-The proposed file picker will display **Import one .txt or .md file, up to 5 MB**.
+The file picker supports **Import one .txt or .md file, up to 5 MB**.
 
 - The limit includes files of exactly 5,000,000 bytes. It applies to file content, excluding multipart request overhead.
-- Use UTF-8 text. Empty files, binary content, and unsupported formats such as DOCX and PDF will be rejected.
-- Plain text keeps line breaks. Markdown supports headings, emphasis, bold text, and lists. Raw HTML will be treated as text.
+- Use UTF-8 text up to 50,000 lines. Empty files, binary content, and unsupported formats such as DOCX and PDF are rejected.
+- Plain text keeps line breaks. Markdown supports headings, emphasis, bold text, and lists. Raw HTML is treated as text.
 - Each successful import creates a new private document named after the file. The original file is discarded after conversion.
 
-## Local development
-
-The planned stack uses Node.js, npm workspaces, Next.js, Express, Prisma, and PostgreSQL. Local development will use Docker Compose for PostgreSQL or an existing PostgreSQL instance.
-
-The commands below define the intended setup. **They are not runnable yet.** The workspace scripts, environment template, and Compose configuration still need to be created and verified on a clean checkout.
-
-```powershell
-npm ci
-Copy-Item apps/api/.env.example apps/api/.env
-docker compose up -d db
-npm run db:migrate
-npm run db:seed
-npm run dev
-```
-
-The API environment template should provide a local `DATABASE_URL` matching Compose and instructions for setting `SESSION_SECRET`. Keep both values server-side. When using an existing database, set its connection string and skip the Compose step.
-
-The target local address is `http://localhost:3000`. The planned test command is `npm test`.
 
 See the [architecture](ARCHITECTURE.md), [AI workflow](AI_WORKFLOW.md), and [submission inventory](SUBMISSION.md).
