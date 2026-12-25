@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
+import { useSearchParams } from "next/navigation";
+import { LoadingScreen, Spinner } from "./progress";
 import {
   Layers,
   Files,
@@ -24,16 +26,28 @@ import Editor from "./editor";
 const views = ["All documents", "My documents", "Shared with me"];
 const icons = [Files, FileText, Users];
 export default function Home() {
+  return (
+    <Suspense fallback={<LoadingScreen editor={false} />}>
+      <Workspace />
+    </Suspense>
+  );
+}
+
+function Workspace() {
+  const id = useSearchParams().get("doc");
   const [session, setSession] = useState<Session>();
   const [docs, setDocs] = useState<Summary[]>([]);
   const [doc, setDoc] = useState<DocumentData>();
   const [view, setView] = useState(0);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<
+    "switch" | "new" | "blank" | "import" | "upload" | ""
+  >("");
+  const importSource = useRef<"import" | "upload">("import");
+  const busy = Boolean(pending);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get("doc");
     async function load() {
       const account = await api<Session>("session");
       if (id) setDoc(await api<DocumentData>("docs/" + encodeURIComponent(id)));
@@ -41,9 +55,16 @@ export default function Home() {
       setSession(account);
     }
     load().catch((e) => setError(message(e)));
-  }, []);
-  async function create(input?: File) {
-    setBusy(true);
+  }, [id]);
+  function pickFile(source: "import" | "upload") {
+    importSource.current = source;
+    file.current?.click();
+  }
+  async function create(
+    source: "new" | "blank" | "import" | "upload",
+    input?: File,
+  ) {
+    setPending(source);
     setError("");
     try {
       let data;
@@ -56,13 +77,16 @@ export default function Home() {
       location.assign("?doc=" + result.id);
     } catch (e) {
       setError(message(e));
-      setBusy(false);
+      setPending("");
     }
   }
+  if (pending === "switch" || (!session && !error))
+    return <LoadingScreen editor={Boolean(id)} />;
   if (!session)
     return (
       <main className="loading">
-        {error || "Opening Folio…"} {error && <a href="/">Back to workspace</a>}
+        <p role="alert">{error}</p>
+        <a href="/">Back to workspace</a>
       </main>
     );
   if (doc) return <Editor initial={doc} session={session} />;
@@ -81,16 +105,24 @@ export default function Home() {
           <Layers />
           Folio
         </div>
-        <button className="primary" disabled={busy} onClick={() => create()}>
-          <Plus />
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => create("new")}
+        >
+          {pending === "new" ? <Spinner label="Creating document" /> : <Plus />}
           New document
         </button>
         <button
           className="import"
           disabled={busy}
-          onClick={() => file.current?.click()}
+          onClick={() => pickFile("import")}
         >
-          <Upload />
+          {pending === "import" ? (
+            <Spinner label="Importing file" />
+          ) : (
+            <Upload />
+          )}
           Import file
         </button>
         <small>.txt or .md · 5 MB max</small>
@@ -101,7 +133,7 @@ export default function Home() {
           ref={file}
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) create(f);
+            if (f) create(importSource.current, f);
             e.target.value = "";
           }}
         />
@@ -137,12 +169,15 @@ export default function Home() {
           <ChevronsUpDown />
           <select
             aria-label="Switch account"
+            disabled={busy}
             value={user.id}
             onChange={async (e) => {
               try {
+                setPending("switch");
                 await api("session", "POST", { user: e.target.value });
                 location.reload();
               } catch (e) {
+                setPending("");
                 setError(message(e));
               }
             }}
@@ -172,17 +207,25 @@ export default function Home() {
           <>
             <h2>Start writing</h2>
             <div className="cards">
-              <button disabled={busy} onClick={() => create()}>
+              <button disabled={busy} onClick={() => create("blank")}>
                 <FilePlus2 />
                 <span>Blank document</span>
-                <ArrowUpRight />
+                {pending === "blank" ? (
+                  <Spinner label="Creating document" />
+                ) : (
+                  <ArrowUpRight />
+                )}
               </button>
-              <button disabled={busy} onClick={() => file.current?.click()}>
+              <button disabled={busy} onClick={() => pickFile("upload")}>
                 <Upload />
                 <span>
                   Import a file<small>.txt or .md · Up to 5 MB</small>
                 </span>
-                <ArrowUpRight />
+                {pending === "upload" ? (
+                  <Spinner label="Importing file" />
+                ) : (
+                  <ArrowUpRight />
+                )}
               </button>
             </div>
           </>

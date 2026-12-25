@@ -1,3 +1,64 @@
+.save-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.save-status svg {
+  width: 14px;
+  height: 14px;
+}
+dialog .spinner {
+  margin-left: auto;
+}
+.skeleton .row .placeholder {
+  margin: 2px 0;
+}
+.cards button .spinner:last-child {
+  background: transparent;
+}
+.placeholder {
+  background: #e6e6df;
+  border-radius: 7px;
+  height: 15px;
+  margin: 16px 0;
+}
+.skeleton header .placeholder,
+.skeleton .toolbar .placeholder {
+  width: min(300px, 60%);
+  height: 26px;
+  margin: 6px 0;
+}
+.skeleton .cards {
+  margin: 60px 0;
+}
+.skeleton .cards .placeholder {
+  height: 132px;
+  margin: 0;
+  border-radius: 14px;
+}
+.skeleton article {
+  padding: 8%;
+  min-height: 75vh;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .placeholder {
+    animation: breathe 1s ease-in-out infinite alternate;
+  }
+  .spinner {
+    animation: spin 850ms linear infinite;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 * {
   box-sizing: border-box;
 }

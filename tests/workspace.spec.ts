@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 test("create, format, reopen and share read-only", async ({ page }) => {
-  await page.goto("http://localhost:3000");
+  await page.goto(process.env.TEST_URL || "http://localhost:3000");
   await page.getByText("Blank document").click();
   const title = "Project brief " + Date.now();
   await page.getByLabel("Document title").fill(title);
@@ -35,7 +35,7 @@ test("create, format, reopen and share read-only", async ({ page }) => {
 });
 
 test("import Markdown through the file picker", async ({ page }) => {
-  await page.goto("http://localhost:3000");
+  await page.goto(process.env.TEST_URL || "http://localhost:3000");
   await page
     .locator("input[type=file]")
     .setInputFiles({
