@@ -6,3 +6,7 @@ node_modules/
 *.log
 .local/
 coverage/
+
+next-env.d.ts
+test-results/
+playwright-report/
