@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { app } from "./app.ts";
 import { db } from "./db.ts";
+import { attachLive } from "./live.ts";
+import { once } from "node:events";
+import { WebSocket } from "ws";
+import * as Y from "yjs";
 
 const owner = request.agent(app);
 before(async () => {
@@ -104,3 +108,59 @@ test("file byte limit is inclusive", async () => {
   const result = await send(5_000_000).expect(201);
   created.push(result.body.id);
 });
+
+test(
+  "live viewers cannot write, and old snapshots cannot overwrite live state",
+  { timeout: 15000 },
+  async () => {
+    const guest = request.agent(app);
+    await guest.post("/session").send({ user: "sarah" }).expect(200);
+    const {
+      body: { id },
+    } = await owner.post("/docs").expect(201);
+    created.push(id);
+    const path = "/docs/" + id;
+    await request(app)
+      .get(path + "/pdf")
+      .expect(401);
+    await guest.post(path + "/live").expect(404);
+    await owner
+      .put(path + "/access")
+      .send({ recipient: "sarah", role: "viewer" })
+      .expect(200);
+    const server = app.listen(0, "127.0.0.1");
+    attachLive(server);
+    await once(server, "listening");
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== "string");
+    const origin = "http://127.0.0.1:" + addr.port;
+    const {
+      body: { ticket },
+    } = await guest
+      .post(path + "/live")
+      .set("Origin", origin)
+      .expect(200);
+    const socket = new WebSocket(
+      "ws://127.0.0.1:" + addr.port + "/api/live?ticket=" + ticket,
+      { origin },
+    );
+    try {
+      socket.on("message", (data, binary) => {
+        if (!binary) return;
+        const doc = new Y.Doc();
+        Y.applyUpdate(doc, new Uint8Array(data as Buffer));
+        doc.getMap("meta").set("title", "Denied");
+        socket.send(Y.encodeStateAsUpdate(doc));
+        doc.destroy();
+      });
+      const [code] = await once(socket, "close");
+      assert.equal(code, 4403);
+      const { body } = await owner.get(path).expect(200);
+      assert.equal(body.title, "Untitled");
+      await owner.put(path).send(body).expect(409);
+    } finally {
+      socket.terminate();
+      server.close();
+    }
+  },
+);

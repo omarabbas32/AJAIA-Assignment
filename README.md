@@ -1,6 +1,6 @@
 # AJAIA-Assignment · Ajaia Docs
 
-Ajaia Docs is a collaborative document editor built with Next.js, Tiptap, Express and PostgreSQL. It supports asynchronous editing. Reopen a document to see another user's saved changes.
+Ajaia Docs is a collaborative document editor built with Next.js, Tiptap, Yjs, Express and PostgreSQL. Shared documents support live editing, participant cursors and PDF downloads.
 
 ## Run locally
 
@@ -8,6 +8,7 @@ Use Node.js 22.17+ and npm 10 with Docker Compose or a running PostgreSQL databa
 
 ```powershell
 npm ci
+npx playwright install chromium --only-shell
 Copy-Item apps/api/.env.example apps/api/.env
 node -e "const fs=require('fs'),p='apps/api/.env';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace('replace-me',require('crypto').randomBytes(32).toString('hex')))"
 docker compose up -d --wait db
@@ -18,6 +19,14 @@ npm run dev
 For an existing database, skip Docker and set `DATABASE_URL` in `apps/api/.env` before migration. The migration creates tables and seeds three accounts. Keep the secret and connection string private.
 
 Open [localhost:3000](http://localhost:3000). Next.js proxies `/api` to Express on port 4000. Set `API_ORIGIN` before building if hosting Express separately. Production sessions require HTTPS.
+
+## Live editing and PDF export
+
+Run the migration before upgrading. Stop older API instances before opening documents with the new editor. Use a single API process and forward WebSocket upgrades for `/api/live` alongside HTTP requests. The Next.js rewrite uses the same API origin for both.
+
+Open a shared link in two independent browser profiles signed in as different users. Both users can see participant initials and live selections. Owners and editors can type together. Viewers can follow changes and download PDFs. Wait for **Saved** before leaving. Changes made while reconnecting stay in the current tab until the server confirms them.
+
+Choose **Export PDF** to download the latest saved document. The API needs Playwright's Chromium headless shell and fonts for the languages used in your documents. On Linux, install the browser and system dependencies with `npx playwright install --with-deps chromium --only-shell` under the account running the API.
 
 ## Verification
 
@@ -39,7 +48,7 @@ When upgrading an existing deployment, stop the previous API before migrating an
 2. Add a heading, bold, italic, underlined text, and a list. Wait for **Saved**, refresh, and reopen the document to check the formatting.
 3. Import a Markdown file. Check that it opens as a separate editable document and the first document is unchanged.
 4. Share the imported document with Sarah as a viewer. Switch to Sarah and open **Shared with me**. Check that the document is read-only.
-5. Switch back to Alex and grant Sarah editor access. Edit as Sarah, wait for **Saved**, then reopen as Alex to verify the change.
+5. In a separate browser profile, open the same link as Alex and grant Sarah editor access. Type in both windows and check each participant's changes. Download a PDF and verify both contributions appear.
 6. Revoke Sarah's access and try opening the same link as Sarah.
 
 The demo accounts are Alex Morgan, Sarah Chen, and James Wilson. Anyone using the switcher can act as any demo user. Use sample data only.

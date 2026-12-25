@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import Collaboration from "@tiptap/extension-collaboration";
+import CollaborationCaret from "@tiptap/extension-collaboration-caret";
+import { LiveSession, type LiveState } from "./live";
+import { Download } from "lucide-react";
 import { Spinner } from "./progress";
 import {
   ArrowLeft,
@@ -21,69 +25,96 @@ import { api, message, type DocumentData, type Session } from "./api";
 
 type Props = { initial: DocumentData; session: Session };
 export default function Editor({ initial, session }: Props) {
-  const editable = initial.role !== "viewer";
-  const [title, setTitle] = useState(initial.title);
-  const [status, setStatus] = useState("Saved");
-  const [error, setError] = useState("");
+  const [live, setLive] = useState<LiveSession>();
+  const [state, setState] = useState<LiveState>();
+  useEffect(() => {
+    const client = new LiveSession(
+      initial.id,
+      session.user,
+      initial.role,
+      setState,
+    );
+    setLive(client);
+    return () => client.destroy();
+  }, [initial.id, session.user]);
+  if (!live || !state?.ready)
+    return (
+      <main className="loading">
+        <p role="status">{state?.error || state?.status || "Connecting…"}</p>
+        <a href="/">Back to workspace</a>
+      </main>
+    );
+  return (
+    <DocumentEditor
+      initial={initial}
+      session={session}
+      live={live}
+      state={state}
+    />
+  );
+}
+function DocumentEditor({
+  initial,
+  session,
+  live,
+  state,
+}: Props & { live: LiveSession; state: LiveState }) {
+  const editable = state.role !== "viewer";
+  const { status } = state;
+  const [title, setTitle] = useState(live.meta.get("title") || "Untitled");
   const [access, setAccess] = useState(initial.grants);
   const [sharing, setSharing] = useState(false);
-  const version = useRef(initial.version);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const pending = useRef(false);
-  const running = useRef(false);
-  const latestTitle = useRef(initial.title);
-  const path = "docs/" + initial.id;
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState("");
   const editor = useEditor({
-    extensions: [StarterKit.configure({ link: false })],
-    content: initial.content,
+    extensions: [
+      StarterKit.configure({ link: false, undoRedo: false }),
+      Collaboration.configure({ document: live.doc }),
+      CollaborationCaret.configure({
+        provider: live,
+        user: {
+          name: session.users.find((u) => u.id === session.user)?.name,
+          color: "#15665c",
+        },
+      }),
+    ],
     editable,
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
-    onUpdate: () => queue(),
   });
-  function queue() {
-    pending.current = true;
-    setStatus("Unsaved");
-    clearTimeout(timer.current);
-    timer.current = setTimeout(save, 700);
-  }
-  async function save() {
-    if (!editor || running.current || !pending.current) return;
-    running.current = true;
-    setStatus("Saving…");
+  useEffect(() => {
+    const change = () => setTitle(live.meta.get("title") ?? "Untitled");
+    live.meta.observe(change);
+    return () => live.meta.unobserve(change);
+  }, [live]);
+  useEffect(() => {
+    editor?.setEditable(editable, false);
+  }, [editable, editor]);
+  async function download() {
+    setExporting(true);
     setError("");
     try {
-      while (pending.current) {
-        pending.current = false;
-        const result = await api<{ version: number }>(path, "PUT", {
-          title: latestTitle.current.trim() || "Untitled",
-          version: version.current,
-          content: editor.getJSON(),
-        });
-        version.current = result.version;
-      }
-      setStatus("Saved");
+      await live.saved();
+      const response = await fetch("/api/docs/" + initial.id + "/pdf", {
+        cache: "no-store",
+      });
+      if (!response.ok)
+        throw Error(
+          (await response.json().catch(() => null))?.error ||
+            "PDF export failed. Please try again.",
+        );
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(await response.blob());
+      link.download =
+        (title.trim().replace(/[\\/:*?"<>|]/g, "_") || "Untitled") + ".pdf";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     } catch (e) {
-      pending.current = true;
-      setStatus("Unsaved");
       setError(message(e));
     } finally {
-      running.current = false;
+      setExporting(false);
     }
   }
-  useEffect(() => {
-    function warn(e: BeforeUnloadEvent) {
-      if (pending.current || running.current) {
-        e.preventDefault();
-        e.returnValue = true;
-      }
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => {
-      window.removeEventListener("beforeunload", warn);
-      clearTimeout(timer.current);
-    };
-  }, []);
   const actions = editor
     ? [
         {
@@ -153,28 +184,50 @@ export default function Editor({ initial, session }: Props) {
           maxLength={160}
           onFocus={(e) => e.target.select()}
           onChange={(e) => {
-            latestTitle.current = e.target.value;
-            setTitle(e.target.value);
-            queue();
+            live.meta.set("title", e.target.value);
           }}
-          onBlur={() => setTitle(title.trim() || "Untitled")}
+          onBlur={() => {
+            if (editable) live.meta.set("title", title.trim() || "Untitled");
+          }}
         />
         <small className="save-status" aria-live="polite">
           {status === "Saving…" && <Spinner label="Saving document" />}
-          {editable ? status : "View only"}
+          {!editable && status === "Saved" ? "View only" : status}
         </small>
-        {initial.role === "owner" && (
+        {state.people.length > 0 && (
+          <div className="participants" aria-label="Other participants">
+            {state.people.slice(0, 4).map(({ key, user }) => (
+              <span
+                key={key}
+                title={user.name}
+                style={{ backgroundColor: user.color }}
+              >
+                {user.name.slice(0, 1)}
+              </span>
+            ))}
+            {state.people.length > 4 && (
+              <small>+{state.people.length - 4}</small>
+            )}
+          </div>
+        )}
+        <button
+          className="pdf"
+          aria-label="Export PDF"
+          title="Export PDF"
+          disabled={exporting || !!state.error}
+          onClick={download}
+        >
+          {exporting ? <Spinner label="Exporting PDF" /> : <Download />}
+          <span>Export PDF</span>
+        </button>
+        {state.role === "owner" && (
           <button className="primary" onClick={() => setSharing(true)}>
             <Users />
             Share
           </button>
         )}
       </header>
-      {error && (
-        <p role="alert">
-          {error} <button onClick={save}>Retry</button>
-        </p>
-      )}
+      {(state.error || error) && <p role="alert">{state.error || error}</p>}
       {editable && (
         <div className="toolbar">
           {actions.map(({ icon: Icon, label, active, run }) => (

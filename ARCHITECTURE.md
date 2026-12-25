@@ -33,9 +33,15 @@ The browser receives a signed HTTP-only session cookie with a seven-day lifetime
 
 ## Saving and concurrent edits
 
-Debounce edits and allow one save in flight per document. Keep subsequent edits queued. Show **Saved** only when the latest change has been acknowledged. On network failure, keep the draft in the editor and offer retry.
+The editor requests a short-lived, single-use ticket through the authenticated document route. An Express-hosted WebSocket server checks the ticket origin and database session. It checks permissions on writes, access changes and periodic heartbeats. Participant names come from the session account. Cursors are transient.
 
-For concurrent edits, include the last acknowledged version with each save. Check write access and update only the matching document version in the database, incrementing it on success. If the version is stale, return HTTP 409, preserve the local draft, and let the user copy it before reloading. This avoids silent overwrites without requiring live synchronization.
+The first live connection initializes Yjs state from existing JSON. Tiptap edits a shared XML fragment. A shared map holds the title, so concurrent renames resolve to one value. Each tab batches changes, allows one update in flight and replays unacknowledged updates after reconnecting. Unsent changes are held in memory.
+
+One API instance serializes joins and commits per document. Each commit applies a Yjs update to the stored state, validates the resulting Tiptap document and writes binary state, JSON, title and version together before acknowledging. Legacy versioned PUTs return HTTP 409 once live state exists. This design reads and rewrites a full snapshot per batch, so large documents need load testing before scaling.
+
+## PDF export
+
+The authenticated PDF route reads the saved snapshot, escapes text and renders supported formatting through a fixed HTML template. Chromium runs with page scripts and network requests disabled. The API limits concurrent renders to two and closes the browser after each export.
 
 ## Import pipeline
 
@@ -49,4 +55,4 @@ In-memory processing avoids persistent disk and object storage. The limit is per
 
 The integration tests cover ownership, viewer restrictions, revocation, stale writes, Markdown conversion, and upload limits. Playwright exercises the app through the same proxy the browser uses.
 
-Live co-editing, DOCX conversion, and attachment storage are deferred. The demo account switcher is suitable only for sample data. Import conversion runs in the API process and has a 50,000-line cap. Before a public rollout, isolate expensive parsing, bound concurrent uploads, and add real identity verification.
+DOCX conversion and attachment storage are deferred. The demo account switcher is suitable only for sample data. Import conversion runs in the API process and has a 50,000-line cap. Before a public rollout, isolate expensive parsing, bound concurrent uploads, and add real identity verification.

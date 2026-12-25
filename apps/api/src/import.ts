@@ -9,7 +9,7 @@ export const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5_000_001, files: 1, fields: 0 },
 }).single("file");
-const schema = getSchema([StarterKit.configure({ link: false })]);
+export const schema = getSchema([StarterKit.configure({ link: false })]);
 export class InvalidDocument extends Error {}
 
 export function validate(value: unknown) {
